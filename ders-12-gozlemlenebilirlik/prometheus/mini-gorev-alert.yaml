@@ -1,0 +1,18 @@
+# Mini görev şablonu: kendi alarm kuralını yaz ve tetikle.
+# Örnek fikir: önbellek isabet oranı düşükse uyar (gorev_cache_hits_total / GET /todos istekleri).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gorev-api-mini-gorev
+  namespace: gorev
+spec:
+  groups:
+    - name: mini-gorev
+      rules:
+        - alert: BenimAlarmim
+          expr: vector(0) > 1      # TODO: kendi PromQL ifadeni yaz
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "TODO: alarmın ne anlattığını yaz"

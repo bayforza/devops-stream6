@@ -1,0 +1,52 @@
+# Gorev API için alarm kuralları (RED yöntemi). Operator bunu Prometheus'a yükler.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gorev-api
+  namespace: gorev
+spec:
+  groups:
+    - name: gorev-api.rules
+      rules:
+        # Kayıt kuralı: sık kullanılan sorguyu önceden hesapla
+        - record: gorev:http_requests:rate5m
+          expr: sum by (namespace, status) (rate(http_requests_total[5m]))
+
+        - alert: GorevApiYuksekHataOrani
+          expr: |
+            sum by (namespace) (rate(http_requests_total{status=~"5.."}[5m]))
+              /
+            sum by (namespace) (rate(http_requests_total[5m])) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.namespace }}: Gorev API isteklerinin %5'inden fazlası 5xx dönüyor"
+            description: "Son 5 dakikadaki hata oranı {{ $value | humanizePercentage }}. Kibana'da level:ERROR loglarına bak."
+
+        - alert: GorevApiYavasYanit
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le, namespace) (rate(http_request_duration_seconds_bucket{path!="/metrics"}[5m]))
+            ) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}: p95 yanıt süresi 500 ms'nin üzerinde"
+            description: "p95 = {{ $value | humanizeDuration }}"
+
+        - alert: GorevApiPodYok
+          expr: absent(up{job=~".*gorev-api.*"} == 1)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Prometheus hiçbir Gorev API pod'una ulaşamıyor"
+
+        - alert: GorevApiSikYenidenBasliyor
+          expr: increase(kube_pod_container_status_restarts_total{container="api"}[15m]) > 3
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.pod }} son 15 dakikada 3'ten fazla yeniden başladı"

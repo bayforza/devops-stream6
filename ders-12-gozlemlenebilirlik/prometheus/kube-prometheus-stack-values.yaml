@@ -1,0 +1,48 @@
+# kube-prometheus-stack: Prometheus Operator + Prometheus + Alertmanager + Grafana + node-exporter + kube-state-metrics
+#   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts && helm repo update
+#   helm upgrade --install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace \
+#     -f ders-12-gozlemlenebilirlik/prometheus/kube-prometheus-stack-values.yaml
+prometheus:
+  prometheusSpec:
+    # Tüm namespace'lerdeki ServiceMonitor ve PrometheusRule'ları al (sadece bu release'in etiketli olanlarını değil)
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 2d
+    resources:
+      requests: {cpu: 200m, memory: 512Mi}
+
+grafana:
+  adminPassword: lab-grafana     # lab değeri
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard    # bu etiketli ConfigMap'ler otomatik dashboard olur
+      searchNamespace: ALL
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts: [grafana.localtest.me]
+
+alertmanager:
+  config:
+    route:
+      receiver: lab-null
+      group_by: [alertname, namespace]
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 1h
+    receivers:
+      - name: lab-null   # lab: alarmları Alertmanager arayüzünde izliyoruz, bildirim göndermiyoruz
+      # Gerçek ortamda örnek (Slack):
+      # - name: ekip-slack
+      #   slack_configs:
+      #     - api_url: <webhook-adresi>     # secret olarak ver, repoya yazma
+      #       channel: "#alarmlar"
+      #       send_resolved: true
+
+kubeEtcd:
+  enabled: false        # kind'da etcd metrikleri varsayılan olarak dışarı açık değil
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false

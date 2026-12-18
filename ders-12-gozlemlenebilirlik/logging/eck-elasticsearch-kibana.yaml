@@ -1,0 +1,47 @@
+# ECK (Elastic Cloud on Kubernetes) ile tek node'luk Elasticsearch + Kibana. Lab için; en az 2-3 GB bellek ister.
+# Operator kurulumu:
+#   helm repo add elastic https://helm.elastic.co && helm repo update
+#   helm upgrade --install elastic-operator elastic/eck-operator -n elastic-system --create-namespace
+# Sonra: kubectl apply -f eck-elasticsearch-kibana.yaml
+# elastic kullanıcısının şifresi:
+#   kubectl -n logging get secret lab-es-elastic-user -o jsonpath='{.data.elastic}' | base64 -d
+# Eğitmen notu: version alanını dersten önce desteklenen güncel sürümle değiştir.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging
+---
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: lab
+  namespace: logging
+spec:
+  version: 8.19.0
+  nodeSets:
+    - name: default
+      count: 1
+      config:
+        node.store.allow_mmap: false     # kind'da vm.max_map_count ayarına gerek kalmasın
+      podTemplate:
+        spec:
+          containers:
+            - name: elasticsearch
+              resources:
+                requests: {cpu: 500m, memory: 2Gi}
+                limits: {memory: 2Gi}
+---
+apiVersion: kibana.k8s.elastic.co/v1
+kind: Kibana
+metadata:
+  name: lab
+  namespace: logging
+spec:
+  version: 8.19.0
+  count: 1
+  elasticsearchRef:
+    name: lab
+  http:
+    tls:
+      selfSignedCertificate:
+        disabled: true     # lab: Kibana'ya port-forward ile http'den eriş
