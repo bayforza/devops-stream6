@@ -1,0 +1,23 @@
+# Remote state: backend.tf olarak kopyala, bucket adını bootstrap-state çıktısıyla değiştir.
+# Terraform 1.10+ S3'ün kendi kilidini (use_lockfile) destekliyor; DynamoDB tablosu artık şart değil.
+# Eski projelerde göreceğin DynamoDB kilidi için alttaki yorum satırına bak.
+terraform {
+  backend "s3" {
+    bucket       = "rd-tfstate-<benzersiz-ek>"
+    key          = "ders-02/dev/terraform.tfstate"
+    region       = "eu-central-1"
+    encrypt      = true
+    use_lockfile = true
+    # dynamodb_table = "rd-tfstate-lock"   # eski yöntem
+  }
+}
+
+# Azure karşılığı (Ders 3):
+# terraform {
+#   backend "azurerm" {
+#     resource_group_name  = "rd-tfstate-rg"
+#     storage_account_name = "rdtfstate<ek>"
+#     container_name       = "tfstate"
+#     key                  = "ders-02/dev/terraform.tfstate"
+#   }
+# }

@@ -1,0 +1,15 @@
+# DİKKAT: Bu Dockerfile bilerek kötü yazıldı. Ders 4'te sorunlarını birlikte buluyoruz.
+# İpucu: taban imaj, katman sırası, kullanıcı, gereksiz araçlar, cache, gizli bilgi...
+FROM python:3.13
+
+WORKDIR /app
+COPY . .
+
+RUN apt-get update && apt-get install -y curl vim build-essential
+RUN pip install -r requirements.txt
+
+ENV PYTHONPATH=/app/src
+ENV DATABASE_PASSWORD=supersecret123
+
+EXPOSE 8000
+CMD uvicorn gorev_api.main:app --host 0.0.0.0 --port 8000

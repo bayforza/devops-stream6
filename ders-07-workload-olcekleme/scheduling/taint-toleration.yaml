@@ -1,0 +1,21 @@
+# Önce bir node'u "ayrılmış" yap:
+#   kubectl taint nodes devops-lab-worker2 ayrilmis=prod:NoSchedule
+# Bu pod toleration sayesinde oraya gidebilir; diğer pod'lar gidemez.
+# Geri almak için: kubectl taint nodes devops-lab-worker2 ayrilmis=prod:NoSchedule-
+apiVersion: v1
+kind: Pod
+metadata:
+  name: prod-is-yuku
+  namespace: gorev
+spec:
+  tolerations:
+    - key: ayrilmis
+      operator: Equal
+      value: prod
+      effect: NoSchedule
+  nodeSelector:
+    disk: ssd
+  containers:
+    - name: app
+      image: busybox:1.37
+      command: ["sleep", "3600"]

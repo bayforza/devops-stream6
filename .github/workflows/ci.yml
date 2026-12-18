@@ -1,0 +1,43 @@
+# Repo'nun kendi CI'ı: her push ve PR'da test, imaj build ve Trivy taraması.
+# Ders 9'da bu dosyayı adım adım inceliyoruz.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: app/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check src tests
+      - run: python -m pytest -q
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Imaj build
+        run: docker build -t gorev-api:${{ github.sha }} --build-arg APP_VERSION=${{ github.sha }} app
+      - name: Trivy taraması (HIGH/CRITICAL varsa kır)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: gorev-api:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

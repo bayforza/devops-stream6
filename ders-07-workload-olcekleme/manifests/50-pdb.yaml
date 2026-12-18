@@ -1,0 +1,11 @@
+# Node drain sırasında en az 2 pod ayakta kalsın.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gorev-api
+  namespace: gorev
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: gorev-api

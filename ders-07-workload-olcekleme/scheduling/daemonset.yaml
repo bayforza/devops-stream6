@@ -1,0 +1,21 @@
+# Her node'da bir kopya: log toplayıcı, node exporter gibi ajanlar için.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-ajani
+  namespace: gorev
+spec:
+  selector:
+    matchLabels:
+      app: node-ajani
+  template:
+    metadata:
+      labels:
+        app: node-ajani
+    spec:
+      containers:
+        - name: ajan
+          image: busybox:1.37
+          command: ["sh", "-c", "while true; do echo \"$(hostname) $(date)\"; sleep 60; done"]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}

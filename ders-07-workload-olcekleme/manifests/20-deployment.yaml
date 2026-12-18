@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gorev-api
+  namespace: gorev
+  labels:
+    app: gorev-api
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # güncelleme sırasında en fazla 1 fazla pod
+      maxUnavailable: 0    # hiçbir an kapasite düşmesin
+  selector:
+    matchLabels:
+      app: gorev-api
+  template:
+    metadata:
+      labels:
+        app: gorev-api
+        version: v1
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      topologySpreadConstraints:   # pod'ları node'lara dengeli dağıt (HA testi için)
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: gorev-api
+      containers:
+        - name: api
+          image: gorev-api:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: gorev-api-config
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: gorev-db, key: DATABASE_URL}
+            - name: REDIS_URL
+              value: redis://redis:6379/0
+          livenessProbe:            # takılırsa yeniden başlat
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:           # bağımlılıklar hazır değilse trafik gönderme
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}   # HPA yüzdesi requests'e göre hesaplanır
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

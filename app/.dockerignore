@@ -1,0 +1,12 @@
+# Ders 4: build context'e girmemesi gerekenler (gizli dosyalar, cache, testler)
+.git
+.venv
+venv
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+tests/
+.env
+*.md
+Dockerfile*

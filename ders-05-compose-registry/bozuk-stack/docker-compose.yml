@@ -1,0 +1,33 @@
+# ATÖLYE: Bu stack bilerek bozuk. Ayağa kaldır, `docker compose ps` ve `docker compose logs` ile
+# hataları bul. Toplam 4 hata var. Hepsi düzelince `curl localhost:8000/ready` "ready" dönmeli.
+#   docker compose -f ders-05-compose-registry/bozuk-stack/docker-compose.yml up -d --build
+name: gorev-bozuk
+
+services:
+  api:
+    build:
+      context: ../../app
+    ports:
+      - "8000:8080"
+    environment:
+      DATABASE_URL: postgresql://gorev:gorev-lab@postgres:5432/gorev
+      REDIS_URL: redis://cache:6379/0
+    depends_on:
+      - db
+    networks: [backend]
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: gorev
+      POSTGRES_PASSWORD: gorev-lab
+      POSTGRES_DB: gorev
+    networks: [backend]
+
+  cache:
+    image: redis:7-alpine
+    networks: [frontend]
+
+networks:
+  backend:
+  frontend:

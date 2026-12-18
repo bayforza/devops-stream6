@@ -1,0 +1,2 @@
+# Bu dosyayı terraform.tfvars olarak kopyala. *.tfvars repoya girmez (.gitignore).
+my_ip_cidr = "85.100.10.20/32"

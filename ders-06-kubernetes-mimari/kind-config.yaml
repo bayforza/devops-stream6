@@ -1,0 +1,26 @@
+# Ders 6-12 boyunca kullanılan yerel cluster: 1 control plane + 2 worker.
+# Kurulum: make cluster   (ya da: kind create cluster --name devops-lab --config ders-06-kubernetes-mimari/kind-config.yaml)
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+    extraPortMappings:      # Ders 8: Ingress'e localhost:80/443'ten erişmek için
+      - containerPort: 80
+        hostPort: 80
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 443
+        protocol: TCP
+  - role: worker
+    labels:
+      tier: general
+  - role: worker
+    labels:
+      tier: general
+      disk: ssd             # Ders 7: nodeSelector / affinity örnekleri

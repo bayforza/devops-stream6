@@ -1,0 +1,33 @@
+# Mini görev: PVC'ye dosya yaz, pod'u sil, yeniden oluştur, dosya hâlâ orada mı?
+#   kubectl apply -f 40-mini-gorev-pvc-pod.yaml
+#   kubectl -n gorev exec veri-pod -- sh -c 'date >> /veri/kayit.txt; cat /veri/kayit.txt'
+#   kubectl -n gorev delete pod veri-pod && kubectl apply -f 40-mini-gorev-pvc-pod.yaml
+#   kubectl -n gorev exec veri-pod -- cat /veri/kayit.txt
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: veri-pvc
+  namespace: gorev
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: veri-pod
+  namespace: gorev
+spec:
+  containers:
+    - name: busybox
+      image: busybox:1.37
+      command: ["sh", "-c", "sleep 3600"]
+      volumeMounts:
+        - name: veri
+          mountPath: /veri
+  volumes:
+    - name: veri
+      persistentVolumeClaim:
+        claimName: veri-pvc

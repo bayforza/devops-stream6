@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+# Terraform: state ve gizli değişkenler repoya girmez
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+crash.log
+# Ansible
+*.retry
+.vault_pass*
+# Kubernetes / Helm
+*.tgz
+kubeconfig*
+# Ortam ve gizli dosyalar
+.env
+*.pem
+*.key
+# Vagrant
+.vagrant/
+# Editör / işletim sistemi
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,29 @@
+# ClusterIP: cluster içi erişim
+apiVersion: v1
+kind: Service
+metadata:
+  name: gorev-api
+  namespace: gorev
+spec:
+  type: ClusterIP
+  selector:
+    app: gorev-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# NodePort: node IP'si üzerinden erişim (kind'da docker network içinden)
+apiVersion: v1
+kind: Service
+metadata:
+  name: gorev-api-nodeport
+  namespace: gorev
+spec:
+  type: NodePort
+  selector:
+    app: gorev-api
+  ports:
+    - port: 80
+      targetPort: http
+      nodePort: 30080

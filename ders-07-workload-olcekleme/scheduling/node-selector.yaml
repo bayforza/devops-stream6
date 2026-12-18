@@ -1,0 +1,13 @@
+# Sadece disk=ssd etiketli node'a yerleşir (kind-config'te ikinci worker).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ssd-isteyen
+  namespace: gorev
+spec:
+  nodeSelector:
+    disk: ssd
+  containers:
+    - name: app
+      image: busybox:1.37
+      command: ["sleep", "3600"]

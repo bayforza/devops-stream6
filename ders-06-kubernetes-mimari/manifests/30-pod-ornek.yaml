@@ -1,0 +1,25 @@
+# Tek bir Pod: ConfigMap ve Secret'ı ortam değişkeni olarak alır.
+# Önce imajı cluster'a yükle: make load   (gorev-api:dev)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gorev-api-tek
+  namespace: gorev
+  labels:
+    app: gorev-api-tek
+spec:
+  containers:
+    - name: api
+      image: gorev-api:dev
+      imagePullPolicy: IfNotPresent
+      ports:
+        - containerPort: 8000
+      envFrom:
+        - configMapRef:
+            name: gorev-api-config
+      env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: gorev-db
+              key: DATABASE_URL

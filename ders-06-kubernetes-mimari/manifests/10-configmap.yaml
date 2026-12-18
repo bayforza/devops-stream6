@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gorev-api-config
+  namespace: gorev
+data:
+  APP_ENV: "kind"
+  CACHE_TTL_SECONDS: "30"
