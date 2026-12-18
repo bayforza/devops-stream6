@@ -21,6 +21,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
 # Root olmayan kullanıcı (UID 10001): Kubernetes'te runAsNonRoot ile uyumlu.
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app app
 
+# Ders 9: Trivy taramasının yakaladığı açıklar. İşletim sistemi paketlerini güncelle,
+# çalışma anında gerekmeyen pip ve setuptools'u kaldır (eski sürümleri HIGH açık taşıyor).
+RUN apt-get update && apt-get upgrade -y \
+ && rm -rf /var/lib/apt/lists/* \
+ && python -m pip uninstall -y pip setuptools
+
 COPY --from=build /install /usr/local
 WORKDIR /app
 COPY --chown=app:app src ./src
