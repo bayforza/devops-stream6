@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>{{ nginx_site_title }}</title></head>
+<body>
+  <h1>{{ nginx_site_title }}</h1>
+  <p>Sunucu: <strong>{{ inventory_hostname }}</strong> ({{ ansible_facts['default_ipv4']['address'] | default('?') }})</p>
+  <p>İşletim sistemi: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</p>
+</body>
+</html>

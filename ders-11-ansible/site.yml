@@ -1,0 +1,8 @@
+# Tüm web sunucularına nginx rolünü uygular.
+#   ansible-playbook site.yml --ask-vault-pass
+#   ansible-playbook site.yml --check --diff --ask-vault-pass    # değişiklik yapmadan ne değişeceğini gör
+- name: Web sunuculari
+  hosts: web
+  become: true
+  roles:
+    - nginx

@@ -1,0 +1,18 @@
+image:
+  repository: docker.io/<dockerhub-kullanici>/gorev-api
+  tag: "ilk"            # PR ile güncellenir
+replicaCount: 3
+env:
+  APP_ENV: prod
+ingress:
+  enabled: true
+  host: gorev.localtest.me
+  tls:
+    enabled: true
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 6
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2

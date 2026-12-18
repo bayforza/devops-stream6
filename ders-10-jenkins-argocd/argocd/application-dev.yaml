@@ -1,0 +1,32 @@
+# Argo CD Application: chart uygulama reposundan, ortam değerleri GitOps reposundan (multi-source).
+# Kurulum:
+#   kubectl create namespace argocd
+#   kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+#   kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+#   kubectl -n argocd port-forward svc/argocd-server 8080:443     # https://localhost:8080 (admin)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gorev-api-dev
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/<kullanici>/devops-stream6.git
+      targetRevision: main
+      path: ders-08-helm-ingress/charts/gorev-api
+      helm:
+        valueFiles:
+          - $values/envs/dev/gorev-api-values.yaml
+    - repoURL: https://github.com/<kullanici>/devops-stream6-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gorev-dev
+  syncPolicy:
+    automated:
+      prune: true        # Git'ten silinen kaynak cluster'dan da silinir
+      selfHeal: true     # cluster'da elle yapılan değişiklik geri alınır
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,9 @@
+# Handler'lar sadece bir task "changed" olduğunda ve play sonunda, tanım sırasıyla çalışır.
+- name: Nginx konfigürasyonunu test et
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Nginx'i yeniden yükle
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded

@@ -1,0 +1,159 @@
+// Ders 10: Uçtan uca CI. Her build Kubernetes'te yeni bir agent pod'unda çalışır.
+// Akış: test → SonarQube → imaj build → Trivy → push → GitOps reposunda tag güncelle → Argo CD senkronize eder.
+//
+// Jenkins'te gerekli credential'lar (Manage Jenkins > Credentials):
+//   dockerhub   : Username/Password (Docker Hub kullanıcı adı + access token)
+//   gitops-repo : Username/Password (GitHub kullanıcı adı + fine-grained token, sadece GitOps reposuna yazma)
+//   sonar-token : Secret text (SonarQube kullanıcı token'ı)
+// Manage Jenkins > System > SonarQube servers: ad "sonarqube", URL http://sonarqube-sonarqube.sonarqube:9000
+
+pipeline {
+  agent {
+    kubernetes {
+      yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - name: python
+      image: python:3.13-slim
+      command: ["sleep"]
+      args: ["infinity"]
+    - name: docker
+      image: docker:27-dind          # lab kolaylığı: privileged DinD. Production'da BuildKit/Kaniko benzeri rootless build tercih et.
+      securityContext:
+        privileged: true
+      env:
+        - name: DOCKER_TLS_CERTDIR
+          value: ""
+    - name: tools
+      image: alpine/k8s:1.31.4       # git, yq, helm, kubectl içerir
+      command: ["sleep"]
+      args: ["infinity"]
+    - name: trivy
+      image: aquasec/trivy:latest
+      command: ["sleep"]
+      args: ["infinity"]
+      env:
+        - name: DOCKER_HOST
+          value: tcp://localhost:2375
+    - name: sonar
+      image: sonarsource/sonar-scanner-cli:latest
+      command: ["sleep"]
+      args: ["infinity"]
+'''
+    }
+  }
+
+  options {
+    timestamps()
+    timeout(time: 30, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+
+  environment {
+    IMAGE_REPO  = 'docker.io/<dockerhub-kullanici>/gorev-api'
+    GITOPS_REPO = 'github.com/<kullanici>/devops-stream6-gitops.git'
+    DOCKER_HOST = 'tcp://localhost:2375'
+  }
+
+  stages {
+    stage('Hazırlık') {
+      steps {
+        script {
+          env.TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+        }
+        echo "Build edilecek imaj: ${IMAGE_REPO}:${TAG}"
+      }
+    }
+
+    stage('Test') {
+      steps {
+        container('python') {
+          dir('app') {
+            sh '''
+              pip install -q -r requirements-dev.txt
+              ruff check src tests
+              python -m pytest -q --junitxml=test-sonuclari.xml
+            '''
+          }
+        }
+      }
+      post {
+        always { junit 'app/test-sonuclari.xml' }
+      }
+    }
+
+    stage('Kod kalitesi (SonarQube)') {
+      steps {
+        container('sonar') {
+          withSonarQubeEnv('sonarqube') {
+            sh 'sonar-scanner -Dsonar.projectKey=gorev-api -Dsonar.sources=app/src -Dsonar.tests=app/tests'
+          }
+        }
+      }
+    }
+
+    stage('Kalite eşiği') {
+      steps {
+        timeout(time: 5, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
+
+    stage('İmaj build') {
+      steps {
+        container('docker') {
+          sh 'docker build -t ${IMAGE_REPO}:${TAG} --build-arg APP_VERSION=${TAG} app'
+        }
+      }
+    }
+
+    stage('Güvenlik taraması (Trivy)') {
+      steps {
+        container('trivy') {
+          sh 'trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress ${IMAGE_REPO}:${TAG}'
+        }
+      }
+    }
+
+    stage('Push') {
+      when { branch 'main' }
+      steps {
+        container('docker') {
+          withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'U', passwordVariable: 'P')]) {
+            sh '''
+              echo "$P" | docker login -u "$U" --password-stdin
+              docker push ${IMAGE_REPO}:${TAG}
+            '''
+          }
+        }
+      }
+    }
+
+    stage('GitOps: dev ortamını güncelle') {
+      when { branch 'main' }
+      steps {
+        container('tools') {
+          withCredentials([usernamePassword(credentialsId: 'gitops-repo', usernameVariable: 'GU', passwordVariable: 'GT')]) {
+            sh '''
+              git clone https://${GU}:${GT}@${GITOPS_REPO} gitops
+              cd gitops
+              yq -i ".image.tag = \\"${TAG}\\"" envs/dev/gorev-api-values.yaml
+              git config user.email "jenkins@lab.local"
+              git config user.name "Jenkins"
+              git commit -am "gorev-api dev: ${TAG}"
+              git push origin main
+            '''
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    success { echo "Tamam: ${IMAGE_REPO}:${TAG} GitOps reposuna yazıldı, Argo CD senkronize edecek." }
+    failure { echo 'Pipeline durdu: hangi stage kırıldı, loglara bak.' }
+  }
+}

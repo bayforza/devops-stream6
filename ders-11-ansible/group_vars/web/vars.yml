@@ -1,0 +1,4 @@
+nginx_site_title: "Robot Dreams DevOps - Ansible ile kuruldu"
+nginx_admin_user: admin
+# Gizli değer vault.yml'de; burada sadece referans var (vault_ önekiyle aramak kolay olsun diye)
+nginx_admin_password: "{{ vault_nginx_admin_password }}"

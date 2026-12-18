@@ -1,0 +1,9 @@
+galaxy_info:
+  author: Robot Dreams DevOps
+  description: Nginx kurulumu, statik site ve basic auth ile korunan yönetim sayfası
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions: [noble, jammy]
+dependencies: []

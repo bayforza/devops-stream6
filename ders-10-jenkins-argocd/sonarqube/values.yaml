@@ -1,0 +1,12 @@
+# SonarQube Community (lab). Bellek ister: cluster'da en az 3 GB boş bellek olmalı.
+#   helm repo add sonarqube https://SonarSource.github.io/helm-chart-sonarqube && helm repo update
+#   helm upgrade --install sonarqube sonarqube/sonarqube -n sonarqube --create-namespace -f ders-10-jenkins-argocd/sonarqube/values.yaml
+# Chart sürümüne göre zorunlu alanlar değişebiliyor (ör. monitoringPasscode, community.enabled); helm show values ile kontrol et.
+community:
+  enabled: true
+monitoringPasscode: "lab-izleme-parolasi"
+resources:
+  requests: {cpu: 250m, memory: 2Gi}
+  limits: {memory: 3Gi}
+persistence:
+  enabled: false

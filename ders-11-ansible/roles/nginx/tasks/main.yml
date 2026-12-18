@@ -1,0 +1,56 @@
+- name: Paket listesini güncelle (1 saatte bir)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Nginx ve yardımcı paketleri kur
+  ansible.builtin.apt:
+    name: "{{ ['nginx', 'python3-passlib'] + nginx_extra_packages }}"
+    state: present
+
+- name: Site sayfasını yaz
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Yönetim sayfası için klasör
+  ansible.builtin.file:
+    path: /var/www/html/yonetim
+    state: directory
+    mode: "0755"
+
+- name: Yönetim sayfası
+  ansible.builtin.copy:
+    content: "<h1>Yonetim paneli: {{ inventory_hostname }}</h1>\n"
+    dest: /var/www/html/yonetim/index.html
+    mode: "0644"
+
+- name: Yönetim sayfası için basic auth kullanıcısı (şifre Vault'tan)
+  community.general.htpasswd:
+    path: /etc/nginx/.htpasswd
+    name: "{{ nginx_admin_user }}"
+    password: "{{ nginx_admin_password }}"
+    owner: root
+    group: www-data
+    mode: "0640"
+  when: nginx_admin_password | length > 0
+  no_log: true   # şifre loglara düşmesin
+  notify: Nginx'i yeniden yükle
+
+- name: Site konfigürasyonu
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: /etc/nginx/sites-available/default
+    mode: "0644"
+  notify:
+    - Nginx konfigürasyonunu test et
+    - Nginx'i yeniden yükle
+
+- name: Nginx açık ve açılışta başlıyor
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

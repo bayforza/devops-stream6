@@ -1,0 +1,18 @@
+# Ders 11 lab sunucuları: 2 web + (isteğe bağlı) 1 db. Kontrol makinesi senin bilgisayarın.
+#   vagrant up            # VirtualBox gerekir (Apple Silicon'da: VMware Fusion / Parallels sağlayıcısı ya da bulut VM'leri)
+#   vagrant ssh web1
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-24.04"
+  config.ssh.insert_key = false   # lab kolaylığı: tüm VM'ler Vagrant'ın ortak anahtarıyla
+
+  { "web1" => "192.168.56.11", "web2" => "192.168.56.12" }.each do |name, ip|
+    config.vm.define name do |node|
+      node.vm.hostname = name
+      node.vm.network "private_network", ip: ip
+      node.vm.provider "virtualbox" do |vb|
+        vb.memory = 512
+        vb.cpus = 1
+      end
+    end
+  end
+end

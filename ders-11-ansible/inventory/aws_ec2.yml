@@ -1,0 +1,15 @@
+# Dinamik inventory örneği: AWS'deki Project=devops-stream6 tag'li çalışan EC2'ler.
+#   ansible-galaxy collection install amazon.aws
+#   ansible-inventory -i inventory/aws_ec2.yml --graph
+plugin: amazon.aws.aws_ec2
+regions:
+  - eu-central-1
+filters:
+  tag:Project: devops-stream6
+  instance-state-name: running
+keyed_groups:
+  - key: tags.Environment
+    prefix: env
+compose:
+  ansible_host: public_ip_address
+  ansible_user: "'ec2-user'"

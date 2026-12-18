@@ -1,0 +1,29 @@
+# Jenkins Helm chart değerleri (jenkins/jenkins). Lab için; production'da kalıcı disk, yedek ve SSO ekle.
+#   helm repo add jenkins https://charts.jenkins.io && helm repo update
+#   helm upgrade --install jenkins jenkins/jenkins -n jenkins --create-namespace -f ders-10-jenkins-argocd/jenkins/values.yaml
+controller:
+  # Admin şifresi: kubectl -n jenkins get secret jenkins -o jsonpath='{.data.jenkins-admin-password}' | base64 -d
+  installPlugins:
+    - kubernetes
+    - workflow-aggregator
+    - git
+    - github
+    - configuration-as-code
+    - credentials-binding
+    - pipeline-utility-steps
+    - sonar
+    - timestamper
+    - ws-cleanup
+  resources:
+    requests: {cpu: 250m, memory: 1Gi}
+    limits: {memory: 2Gi}
+  JCasC:
+    configScripts:
+      karsilama: |
+        jenkins:
+          systemMessage: "Robot Dreams DevOps lab Jenkins'i. Pipeline'lar Kubernetes agent'larında çalışır."
+persistence:
+  enabled: true
+  size: 5Gi
+agent:
+  enabled: true          # dinamik agent'lar: her build için yeni bir pod

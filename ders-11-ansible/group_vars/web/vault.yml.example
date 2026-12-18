@@ -1,0 +1,5 @@
+# 1. Bu dosyayı vault.yml olarak kopyala ve şifreyi değiştir
+# 2. Şifrele:   ansible-vault encrypt group_vars/web/vault.yml
+# 3. Düzenle:   ansible-vault edit group_vars/web/vault.yml
+# 4. Görüntüle: ansible-vault view group_vars/web/vault.yml
+vault_nginx_admin_password: "degistir-beni"
