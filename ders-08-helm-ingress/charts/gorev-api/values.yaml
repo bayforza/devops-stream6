@@ -1,0 +1,82 @@
+# Varsayılan değerler. Ortama özel farklar values-dev.yaml / values-prod.yaml içinde.
+replicaCount: 2
+
+image:
+  repository: gorev-api
+  tag: ""                 # boşsa Chart.appVersion
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+env:
+  APP_ENV: helm
+  CACHE_TTL_SECONDS: "30"
+  FAIL_RATE: "0"          # Ders 12: hata simülasyonu
+  EXTRA_LATENCY_MS: "0"   # Ders 12: gecikme simülasyonu
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: nginx
+  host: gorev.localtest.me      # *.localtest.me 127.0.0.1'e çözülür, /etc/hosts gerekmez
+  annotations: {}
+  tls:
+    enabled: false
+    clusterIssuer: lab-ca-issuer   # cert-manager/ klasöründeki issuer
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 60
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Lab için chart içinde basit PostgreSQL ve Redis. Production'da yönetilen servis kullan
+# (RDS / Azure Database for PostgreSQL) ve postgresql.enabled=false + externalDatabase.existingSecret ver.
+postgresql:
+  enabled: true
+  image: postgres:17-alpine
+  user: gorev
+  database: gorev
+  password: gorev-lab     # lab değeri; gerçek ortamda --set ya da existingSecret
+  storage: 1Gi
+
+externalDatabase:
+  existingSecret: ""      # içinde DATABASE_URL anahtarı olan Secret adı
+  secretKey: DATABASE_URL
+
+redis:
+  enabled: true
+  image: redis:7-alpine
+
+metrics:
+  serviceMonitor:
+    enabled: false        # Ders 12: kube-prometheus-stack kuruluysa true
+    interval: 15s
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

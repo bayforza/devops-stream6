@@ -1,0 +1,8 @@
+replicaCount: 2
+env:
+  APP_ENV: staging
+ingress:
+  enabled: true
+  host: gorev-staging.localtest.me
+  tls:
+    enabled: true

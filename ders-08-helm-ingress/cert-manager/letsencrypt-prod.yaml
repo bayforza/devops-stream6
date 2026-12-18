@@ -1,0 +1,17 @@
+# AKS/EKS'te gerçek alan adıyla: Let's Encrypt HTTP-01 doğrulaması.
+# Önce staging sunucusuyla dene (rate limit'e takılmamak için):
+#   https://acme-staging-v02.api.letsencrypt.org/directory
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: <e-posta-adresin>
+    privateKeySecretRef:
+      name: letsencrypt-prod-key
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: nginx

@@ -1,0 +1,32 @@
+# AKS / EKS için örnek. image.repository ve host'u kendi değerlerinle değiştir.
+image:
+  repository: <registry>/gorev-api
+  pullPolicy: IfNotPresent
+env:
+  APP_ENV: prod
+ingress:
+  enabled: true
+  host: gorev.<alan-adin>
+  tls:
+    enabled: true
+    clusterIssuer: letsencrypt-prod
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+postgresql:
+  enabled: false
+externalDatabase:
+  existingSecret: gorev-db-prod
+metrics:
+  serviceMonitor:
+    enabled: true

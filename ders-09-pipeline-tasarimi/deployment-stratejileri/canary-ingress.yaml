@@ -1,0 +1,49 @@
+# Canary: trafiğin küçük bir yüzdesi yeni sürüme. Ingress NGINX canary annotation'larıyla.
+# Ön koşul: blue-green.yaml uygulanmış olmalı (gorev-bg-green deployment'ı yeni sürüm gibi kullanılıyor).
+# Ağırlığı adım adım artır: 10 → 25 → 50 → 100, her adımda hata oranına bak.
+#   for i in $(seq 20); do curl -s http://canary.localtest.me/ | grep -o '"version":"[^"]*"'; done | sort | uniq -c
+apiVersion: v1
+kind: Service
+metadata:
+  name: gorev-canary-green
+  namespace: gorev
+spec:
+  selector: {app: gorev-bg, slot: green}
+  ports:
+    - port: 80
+      targetPort: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gorev-stable
+  namespace: gorev
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: canary.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: gorev-bg, port: {number: 80}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gorev-canary
+  namespace: gorev
+  annotations:
+    nginx.ingress.kubernetes.io/canary: "true"
+    nginx.ingress.kubernetes.io/canary-weight: "10"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: canary.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: gorev-canary-green, port: {number: 80}}

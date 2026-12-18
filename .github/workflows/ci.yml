@@ -17,8 +17,8 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
@@ -31,11 +31,11 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Imaj build
         run: docker build -t gorev-api:${{ github.sha }} --build-arg APP_VERSION=${{ github.sha }} app
       - name: Trivy taraması (HIGH/CRITICAL varsa kır)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: gorev-api:${{ github.sha }}
           severity: HIGH,CRITICAL

@@ -1,0 +1,94 @@
+# Örnek uçtan uca pipeline (GitHub Actions). Kullanmak için .github/workflows/ altına kopyala.
+# Gerekli secret'lar: DOCKERHUB_USERNAME, DOCKERHUB_TOKEN, KUBECONFIG_STAGING (base64), KUBECONFIG_PROD (base64)
+# Production job'u "production" environment'ına bağlı: Settings > Environments > production > Required reviewers
+name: cicd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/gorev-api
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: app/requirements-dev.txt}
+      - run: pip install -r app/requirements-dev.txt
+      - run: ruff check app/src app/tests
+      - run: python -m pytest -q
+        working-directory: app
+
+  image:
+    needs: build-test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: meta
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build (henüz push yok)
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          load: true
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          build-args: APP_VERSION=${{ steps.meta.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trivy taraması
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Push
+        run: docker push ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+
+  deploy-staging:
+    needs: image
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v5
+      - uses: azure/setup-helm@v4
+      - run: echo "${{ secrets.KUBECONFIG_STAGING }}" | base64 -d > kubeconfig
+      - name: Helm upgrade
+        run: |
+          helm upgrade --install gorev-api ders-08-helm-ingress/charts/gorev-api \
+            --kubeconfig kubeconfig -n gorev-staging --create-namespace \
+            -f ders-08-helm-ingress/charts/gorev-api/values-staging.yaml \
+            --set image.repository=${{ env.IMAGE }} --set image.tag=${{ needs.image.outputs.tag }} \
+            --wait --timeout 5m
+      - name: Smoke test
+        run: kubectl --kubeconfig kubeconfig -n gorev-staging rollout status deploy/gorev-api
+
+  deploy-prod:
+    needs: [image, deploy-staging]
+    runs-on: ubuntu-latest
+    environment: production        # onay burada beklenir
+    steps:
+      - uses: actions/checkout@v5
+      - uses: azure/setup-helm@v4
+      - run: echo "${{ secrets.KUBECONFIG_PROD }}" | base64 -d > kubeconfig
+      - run: |
+          helm upgrade --install gorev-api ders-08-helm-ingress/charts/gorev-api \
+            --kubeconfig kubeconfig -n gorev --create-namespace \
+            -f ders-08-helm-ingress/charts/gorev-api/values-prod.yaml \
+            --set image.repository=${{ env.IMAGE }} --set image.tag=${{ needs.image.outputs.tag }} \
+            --wait --timeout 5m --atomic      # başarısızsa otomatik rollback

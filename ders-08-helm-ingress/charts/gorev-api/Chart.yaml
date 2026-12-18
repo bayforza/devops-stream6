@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gorev-api
+description: Robot Dreams DevOps kursunun örnek uygulaması (FastAPI + PostgreSQL + Redis)
+type: application
+version: 0.1.0        # chart sürümü: chart değişince artır
+appVersion: "0.1.0"   # uygulama sürümü: image.tag boşsa kullanılır

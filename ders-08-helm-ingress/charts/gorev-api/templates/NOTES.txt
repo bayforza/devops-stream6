@@ -1,0 +1,13 @@
+Gorev API kuruldu: {{ .Release.Name }} ({{ .Release.Namespace }})
+{{- if .Values.ingress.enabled }}
+
+  {{ if .Values.ingress.tls.enabled }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}/ready
+{{- else }}
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "gorev-api.fullname" . }} 8000:{{ .Values.service.port }}
+  curl localhost:8000/ready
+{{- end }}
+
+Geçmiş ve rollback:
+  helm history {{ .Release.Name }} -n {{ .Release.Namespace }}
+  helm rollback {{ .Release.Name }} <REVISION> -n {{ .Release.Namespace }}

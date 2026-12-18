@@ -1,0 +1,103 @@
+# github-actions/cicd.yml'nin Azure DevOps karşılığı.
+# Gerekli: "dockerhub" Docker Registry service connection, "aks-staging" ve "aks-prod" Kubernetes service connection'ları,
+# Pipelines > Environments altında "staging" ve "production" (production'a Approvals and checks ekle).
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+variables:
+  imageRepo: <dockerhub-kullanici>/gorev-api
+  tag: $(Build.SourceVersion)
+
+stages:
+  - stage: BuildTest
+    jobs:
+      - job: test
+        pool: {vmImage: ubuntu-latest}
+        steps:
+          - task: UsePythonVersion@0
+            inputs: {versionSpec: "3.13"}
+          - script: pip install -r app/requirements-dev.txt
+          - script: ruff check app/src app/tests
+          - script: python -m pytest -q
+            workingDirectory: app
+
+  - stage: Image
+    dependsOn: BuildTest
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - job: image
+        pool: {vmImage: ubuntu-latest}
+        steps:
+          - task: Docker@2
+            displayName: Build
+            inputs:
+              command: build
+              containerRegistry: dockerhub
+              repository: $(imageRepo)
+              Dockerfile: app/Dockerfile
+              buildContext: app
+              tags: $(tag)
+          - script: |
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+                image --severity CRITICAL --ignore-unfixed --exit-code 1 $(imageRepo):$(tag)
+            displayName: Trivy taraması
+          - task: Docker@2
+            displayName: Push
+            inputs:
+              command: push
+              containerRegistry: dockerhub
+              repository: $(imageRepo)
+              tags: $(tag)
+
+  - stage: Staging
+    dependsOn: Image
+    jobs:
+      - deployment: staging
+        environment: staging
+        pool: {vmImage: ubuntu-latest}
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: HelmDeploy@0
+                  inputs:
+                    connectionType: Kubernetes Service Connection
+                    kubernetesServiceEndpoint: aks-staging
+                    namespace: gorev-staging
+                    command: upgrade
+                    chartType: FilePath
+                    chartPath: ders-08-helm-ingress/charts/gorev-api
+                    releaseName: gorev-api
+                    valueFile: ders-08-helm-ingress/charts/gorev-api/values-staging.yaml
+                    overrideValues: image.repository=$(imageRepo),image.tag=$(tag)
+                    arguments: --create-namespace --wait --timeout 5m
+
+  - stage: Production
+    dependsOn: Staging
+    jobs:
+      - deployment: prod
+        environment: production     # onay burada beklenir
+        pool: {vmImage: ubuntu-latest}
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: HelmDeploy@0
+                  inputs:
+                    connectionType: Kubernetes Service Connection
+                    kubernetesServiceEndpoint: aks-prod
+                    namespace: gorev
+                    command: upgrade
+                    chartType: FilePath
+                    chartPath: ders-08-helm-ingress/charts/gorev-api
+                    releaseName: gorev-api
+                    valueFile: ders-08-helm-ingress/charts/gorev-api/values-prod.yaml
+                    overrideValues: image.repository=$(imageRepo),image.tag=$(tag)
+                    arguments: --create-namespace --wait --timeout 5m --atomic

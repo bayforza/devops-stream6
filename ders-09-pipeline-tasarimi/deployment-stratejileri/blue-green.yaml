@@ -1,0 +1,56 @@
+# Blue/green: iki sürüm yan yana çalışır, Service selector'ı tek hamlede çevrilir.
+#   kubectl apply -f blue-green.yaml
+#   kubectl -n gorev patch svc gorev-bg -p '{"spec":{"selector":{"app":"gorev-bg","slot":"green"}}}'   # green'e geç
+#   kubectl -n gorev patch svc gorev-bg -p '{"spec":{"selector":{"app":"gorev-bg","slot":"blue"}}}'    # geri al
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gorev-bg-blue
+  namespace: gorev
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: gorev-bg, slot: blue}
+  template:
+    metadata:
+      labels: {app: gorev-bg, slot: blue}
+    spec:
+      containers:
+        - name: api
+          image: gorev-api:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: APP_VERSION, value: "blue-v1"}
+          ports: [{containerPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gorev-bg-green
+  namespace: gorev
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: gorev-bg, slot: green}
+  template:
+    metadata:
+      labels: {app: gorev-bg, slot: green}
+    spec:
+      containers:
+        - name: api
+          image: gorev-api:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: APP_VERSION, value: "green-v2"}
+          ports: [{containerPort: 8000}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gorev-bg
+  namespace: gorev
+spec:
+  selector: {app: gorev-bg, slot: blue}
+  ports:
+    - port: 80
+      targetPort: 8000

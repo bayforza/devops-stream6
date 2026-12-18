@@ -1,0 +1,17 @@
+{{- if .Values.metrics.serviceMonitor.enabled }}
+# Ders 12: kube-prometheus-stack bu kaynağı görüp /metrics'i toplar.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "gorev-api.fullname" . }}
+  labels:
+    {{- include "gorev-api.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "gorev-api.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.metrics.serviceMonitor.interval }}
+{{- end }}
