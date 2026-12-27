@@ -1,0 +1,2 @@
+# Gizli değerin kendisi vault.yml'de; burada sadece referansı var, böylece grep ile bulunur.
+web_api_anahtari: "{{ vault_web_api_anahtari }}"

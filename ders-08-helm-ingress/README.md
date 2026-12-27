@@ -37,9 +37,10 @@ helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --crea
 kubectl apply -f ders-08-helm-ingress/cert-manager/lab-ca-issuer.yaml
 ```
 
-> Eğitmen notu: Kubernetes topluluğu ingress-nginx projesini emekliye ayırdığını duyurdu. Ders öncesi durumu
-> kontrol et; Gateway API ya da başka bir controller'a (Traefik, F5 NGINX Ingress Controller vb.) geçmek
-> gerekebilir. Chart'taki `ingress.className` değeri bunun için değiştirilebilir.
+> **Ingress NGINX sadece lab için:** Kubernetes topluluğunun ingress-nginx controller'ı Mart 2026'da emekliye ayrıldı
+> ve artık güvenlik yaması almıyor. Kavramları öğrenmek için yerel lab'da kullanıyoruz; production'da bakımı süren bir
+> controller (Traefik, Contour, F5 NGINX vb.) ya da **Gateway API** seç. Ingress API'sinin kendisi desteklenmeye devam
+> ediyor; chart'ta sadece `ingress.className` değerini değiştirmek yeterli.
 
 ### 3. Chart'ı incele ve kur
 ```bash

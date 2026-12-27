@@ -1,0 +1,19 @@
+# App of apps: argocd/ klasöründeki tüm Application'ları oluşturur. Bir kez elle uygulanır.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kok-uygulama
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/<kullanici>/<gitops-reposu>.git
+    targetRevision: main
+    path: argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

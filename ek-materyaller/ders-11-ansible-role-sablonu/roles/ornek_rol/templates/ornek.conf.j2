@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+{% for sunucu in ornek_rol_sunucular %}
+server {{ sunucu }} iburst
+{% endfor %}
+driftfile /var/lib/chrony/drift
+rtcsync
+{% for satir in ornek_rol_ek_ayarlar %}
+{{ satir }}
+{% endfor %}

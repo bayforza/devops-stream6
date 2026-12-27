@@ -1,0 +1,24 @@
+# Bir Ingress controller kurulu olmalı: kubectl get ingressclass
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: uygulama
+  namespace: uygulama-dev
+  annotations:
+    cert-manager.io/cluster-issuer: <issuer-adi>   # cert-manager yoksa bu satırı ve tls bölümünü sil
+spec:
+  ingressClassName: <class-adi>                    # ör. nginx, traefik
+  tls:
+    - hosts: ["uygulama.ornek.com"]
+      secretName: uygulama-tls
+  rules:
+    - host: uygulama.ornek.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: uygulama
+                port:
+                  name: http

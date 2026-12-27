@@ -1,0 +1,19 @@
+# AppProject: bu projedeki Application'ların sınırları. "default" proje her şeye izin verir.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ekip
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"   # Application'lardan önce oluşsun
+spec:
+  description: Ekibin uygulamaları
+  sourceRepos:
+    - https://github.com/<kullanici>/<uygulama-reposu>.git
+    - https://github.com/<kullanici>/<gitops-reposu>.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: uygulama-*
+  clusterResourceWhitelist:              # cluster geneli kaynaklardan sadece Namespace
+    - group: ""
+      kind: Namespace

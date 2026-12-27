@@ -1,0 +1,14 @@
+# aws_ec2.yml olarak kopyala: ansible-inventory -i inventory/aws_ec2.yml --graph
+# Gerekli: ansible-galaxy collection install amazon.aws   ve   pip install boto3
+plugin: amazon.aws.aws_ec2
+regions:
+  - eu-central-1
+filters:
+  tag:Project: benim-projem
+  instance-state-name: running
+keyed_groups:               # Environment=dev tag'i → env_dev grubu
+  - key: tags.Environment
+    prefix: env
+compose:
+  ansible_host: public_ip_address
+  ansible_user: "'ec2-user'"

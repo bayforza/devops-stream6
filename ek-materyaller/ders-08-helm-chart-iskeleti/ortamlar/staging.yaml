@@ -1,0 +1,6 @@
+# staging: prod'a benzer yapı, daha küçük ölçek
+replicaCount: 2
+ingress:
+  enabled: true
+  className: <class-adi>
+  host: uygulama-staging.ornek.com

@@ -38,8 +38,12 @@ curl http://$(terraform output -raw public_ip)   # user_data ile kurulan nginx s
 ```bash
 checkov -d ../../modules/vpc-ec2 --compact
 ```
-Modülde bilerek bırakılmış iki açık var (kodda `DERS 2` yorumuyla işaretli):
-SSH'ın tüm internete açık olması ve EC2 diskinin şifrelenmemesi. İkisini düzelt, taramayı tekrar çalıştır.
+Checkov 10'dan fazla bulgu listeler. Bunlardan ikisi bilerek bırakılmış gerçek açıklar (kodda `DERS 2` yorumuyla
+işaretli): SSH'ın tüm internete açık olması (`CKV_AWS_24`) ve EC2 diskinin şifrelenmemesi (`CKV_AWS_8`). İkisini düzelt,
+taramayı tekrar çalıştır ve listeden çıktıklarını gör.
+
+Kalan bulgular (public subnet, herkese açık HTTP, flow log, detaylı izleme vb.) bu lab için bilinçli tercihler.
+Tartışın: hangisini production'da düzeltirdiniz, hangisini gerekçesiyle `#checkov:skip` ile geçerdiniz?
 
 ### 3. Remote state'e geç
 ```bash

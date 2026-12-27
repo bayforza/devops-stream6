@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uygulama-dev
+  labels:
+    # "restricted" kurallarına uymayan pod'lar reddedilir (root kullanıcı, privileged vb.)
+    pod-security.kubernetes.io/enforce: restricted

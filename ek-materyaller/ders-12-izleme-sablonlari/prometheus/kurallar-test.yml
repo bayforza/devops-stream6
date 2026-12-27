@@ -1,0 +1,89 @@
+# promtool test rules kurallar-test.yml
+# Kural değişince önce burada dene: sahte seri verilir, alarmın beklenen anda çaldığı kontrol edilir.
+rule_files:
+  - kurallar.yml
+evaluation_interval: 1m
+
+tests:
+  - name: Hata oranı %10 olunca 5 dakika sonra alarm çalar
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="shop", status="200", path="/"}'
+        values: "0+54x20"
+      - series: 'http_requests_total{namespace="shop", status="500", path="/"}'
+        values: "0+6x20"
+    alert_rule_test:
+      - eval_time: 3m             # koşul sağlanıyor ama "for: 5m" dolmadı
+        alertname: YuksekHataOrani
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: YuksekHataOrani
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              namespace: shop
+            exp_annotations:
+              summary: "shop: isteklerin %5'inden fazlası 5xx dönüyor"
+              description: "Hata oranı 10%. Son deploy'u ve uygulama loglarını kontrol et."
+              runbook_url: "https://wiki.ornek.com/runbook/yuksek-hata-orani"
+
+  - name: Hata yoksa oran 0'dır, alarm yok
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="shop", status="200", path="/"}'
+        values: "0+60x20"
+    promql_expr_test:
+      - expr: namespace:http_errors:ratio_rate5m
+        eval_time: 12m
+        exp_samples:
+          - labels: 'namespace:http_errors:ratio_rate5m{namespace="shop"}'
+            value: 0
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: YuksekHataOrani
+        exp_alerts: []
+
+  - name: Çok az trafikte tek hata alarm üretmez
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="shop", status="500", path="/"}'
+        values: "0+1x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: YuksekHataOrani
+        exp_alerts: []
+
+  - name: Hedef 5 dakika erişilemezse alarm çalar
+    interval: 1m
+    input_series:
+      - series: 'up{job="uygulama", instance="10.0.0.1:8080"}'
+        values: "1 1 0x15"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HedefErisilemiyor
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: uygulama
+              instance: 10.0.0.1:8080
+            exp_annotations:
+              summary: "uygulama: Prometheus 10.0.0.1:8080 adresinden metrik alamıyor"
+
+  - name: Bellek limitinin %95'i
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{namespace="shop", pod="web-1", container="web"}'
+        values: "95x20"
+      - series: 'kube_pod_container_resource_limits{namespace="shop", pod="web-1", container="web", resource="memory"}'
+        values: "100x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: BellekLimitineYakin
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: shop
+              pod: web-1
+              container: web
+            exp_annotations:
+              summary: "shop/web-1 bellek limitinin 95% kadarını kullanıyor"

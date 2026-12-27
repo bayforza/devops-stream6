@@ -1,0 +1,3 @@
+# dev: tek kopya, ayrıntılı log
+config:
+  LOG_LEVEL: debug

@@ -33,7 +33,9 @@ kubectl set image deploy/gorev-api api=gorev-api:yok -n gorev    # bozuk sürüm
 kubectl rollout undo deploy/gorev-api -n gorev
 
 # Yüksek erişilebilirlik testi: bir worker'ı boşalt, servis kesilmesin
-kubectl run izleyici -n gorev --rm -it --restart=Never --image=busybox:1.37 -- \
+# izleyici control-plane'de çalışır; boşaltılan worker'da olsaydı drain onu silmeyi reddederdi
+kubectl run izleyici -n gorev --rm -it --restart=Never --image=busybox:1.37 \
+  --overrides='{"spec":{"nodeName":"devops-lab-control-plane"}}' -- \
   sh -c 'while true; do wget -q -O- http://gorev-api/health || echo HATA; sleep 0.5; done'   # terminal 1
 kubectl drain devops-lab-worker --ignore-daemonsets --delete-emptydir-data
 kubectl uncordon devops-lab-worker

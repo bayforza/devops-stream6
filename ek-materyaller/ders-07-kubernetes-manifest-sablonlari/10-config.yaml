@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uygulama
+  namespace: uygulama-dev
+data:
+  APP_ENV: "dev"
+  LOG_LEVEL: "info"
+---
+# Örnek değer. Gerçek projede Secret'ı repoya koyma: External Secrets, Sealed Secrets ya da bulutun gizli bilgi servisi.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: uygulama
+  namespace: uygulama-dev
+type: Opaque
+stringData:
+  API_KEY: "degistir-beni"

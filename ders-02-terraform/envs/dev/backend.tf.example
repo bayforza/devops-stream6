@@ -1,5 +1,5 @@
 # Remote state: backend.tf olarak kopyala, bucket adını bootstrap-state çıktısıyla değiştir.
-# Terraform 1.10+ S3'ün kendi kilidini (use_lockfile) destekliyor; DynamoDB tablosu artık şart değil.
+# Terraform 1.10+ S3'ün kendi kilidini (use_lockfile) destekliyor; DynamoDB ile kilitleme kullanımdan kaldırılıyor.
 # Eski projelerde göreceğin DynamoDB kilidi için alttaki yorum satırına bak.
 terraform {
   backend "s3" {

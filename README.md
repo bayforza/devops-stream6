@@ -51,6 +51,11 @@ make cluster      # Ders 6: kind ile yerel Kubernetes cluster
 make help         # tüm komutlar
 ```
 
+## Ek materyaller
+
+Kendi projelerine uyarlayabileceğin genel şablonlar: [ek-materyaller/](ek-materyaller). Terraform modülü, Kubernetes
+manifestleri, Helm chart iskeleti, pipeline iskeletleri, GitOps reposu, Ansible rolü, alarm kuralları ve dashboard.
+
 ## Repo nasıl kullanılır
 
 - Bu repoyu kendi GitHub hesabına **fork**'la; ödevler ve final projesi kendi fork'unda ilerler.
@@ -66,6 +71,7 @@ make help         # tüm komutlar
 app/                     örnek uygulama, testler, Dockerfile
 docs/                    lab kurulum rehberi ve ortak dokümanlar
 ders-01 ... ders-13/     ders ders demo ve uygulama dosyaları
+ek-materyaller/          kendi projende kullanabileceğin genel şablonlar
 scripts/                 lab kontrol ve yardımcı betikler
 .github/workflows/       repo'nun kendi CI'ı (test + imaj build + Trivy)
 ```

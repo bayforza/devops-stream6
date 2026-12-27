@@ -1,0 +1,74 @@
+# HTTP servisleri için alarm kuralları. Eşikler başlangıç değeridir; kendi hedeflerine göre değiştir.
+groups:
+  - name: servis-red
+    rules:
+      # Kayıt kuralları: sık kullanılan sorgular önceden hesaplanır, alarm ve dashboard aynı tanımı kullanır
+      - record: namespace:http_requests:rate5m
+        expr: sum by (namespace) (rate(http_requests_total[5m]))
+      - record: namespace:http_errors:ratio_rate5m
+        expr: |
+          (sum by (namespace) (rate(http_requests_total{status=~"5.."}[5m]))
+            or 0 * namespace:http_requests:rate5m)
+          / (namespace:http_requests:rate5m > 0)
+
+      - alert: YuksekHataOrani
+        # İkinci koşul: saniyede 0.1'den az istek varken tek bir hata alarm üretmesin
+        expr: namespace:http_errors:ratio_rate5m > 0.05 and namespace:http_requests:rate5m > 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.namespace }}: isteklerin %5'inden fazlası 5xx dönüyor"
+          description: "Hata oranı {{ $value | humanizePercentage }}. Son deploy'u ve uygulama loglarını kontrol et."
+          runbook_url: "https://wiki.ornek.com/runbook/yuksek-hata-orani"
+
+      - alert: YavasYanit
+        expr: |
+          histogram_quantile(0.95,
+            sum by (namespace, le) (rate(http_request_duration_seconds_bucket{path!~"/metrics|/health|/ready"}[5m]))
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}: p95 yanıt süresi 500 ms'nin üzerinde"
+          description: "p95 = {{ $value | humanizeDuration }}"
+
+  - name: altyapi
+    rules:
+      - alert: HedefErisilemiyor
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }}: Prometheus {{ $labels.instance }} adresinden metrik alamıyor"
+
+      - alert: PodSurekliYenidenBasliyor
+        expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.pod }} son 15 dakikada 3'ten fazla yeniden başladı"
+
+      - alert: BellekLimitineYakin
+        expr: |
+          max by (namespace, pod, container) (container_memory_working_set_bytes{container!=""})
+            / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"})
+            > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.pod }} bellek limitinin {{ $value | humanizePercentage }} kadarını kullanıyor"
+
+      - alert: DiskDoluyor
+        # Son 6 saatin eğilimine göre 24 saat içinde dolacak ve şu an %80'den dolu
+        expr: |
+          predict_linear(kubelet_volume_stats_available_bytes[6h], 24 * 3600) < 0
+            and kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.2
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} 24 saat içinde dolabilir"

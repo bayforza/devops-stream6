@@ -1,0 +1,16 @@
+# Rol çalışmadan önce girdiler kontrol edilir; yanlış tip hemen hata verir.
+argument_specs:
+  main:
+    short_description: Paket kurar, konfigürasyonunu yazar, servisini yönetir
+    options:
+      ornek_rol_sunucular:
+        type: list
+        elements: str
+        description: Kullanılacak NTP sunucuları
+      ornek_rol_ek_ayarlar:
+        type: list
+        elements: str
+        description: Konfigürasyon dosyasının sonuna eklenecek satırlar
+      ornek_rol_servis_yonet:
+        type: bool
+        description: Konteyner testinde servis yönetimini kapatmak için false

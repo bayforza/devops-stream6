@@ -1,0 +1,6 @@
+apiVersion: v2
+name: uygulama
+description: Tek servisli uygulamalar için chart iskeleti
+type: application
+version: 0.1.0               # chart sürümü: şablon değişince artır (SemVer)
+appVersion: "1.29-alpine"    # uygulama sürümü: image.tag boşsa bu kullanılır

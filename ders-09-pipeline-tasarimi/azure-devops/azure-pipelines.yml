@@ -43,7 +43,7 @@ stages:
               buildContext: app
               tags: $(tag)
           - script: |
-              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
                 image --severity CRITICAL --ignore-unfixed --exit-code 1 $(imageRepo):$(tag)
             displayName: Trivy taraması
           - task: Docker@2
@@ -65,10 +65,10 @@ stages:
             deploy:
               steps:
                 - checkout: self
-                - task: HelmDeploy@0
+                - task: HelmDeploy@1
                   inputs:
                     connectionType: Kubernetes Service Connection
-                    kubernetesServiceEndpoint: aks-staging
+                    kubernetesServiceConnection: aks-staging
                     namespace: gorev-staging
                     command: upgrade
                     chartType: FilePath
@@ -89,10 +89,10 @@ stages:
             deploy:
               steps:
                 - checkout: self
-                - task: HelmDeploy@0
+                - task: HelmDeploy@1
                   inputs:
                     connectionType: Kubernetes Service Connection
-                    kubernetesServiceEndpoint: aks-prod
+                    kubernetesServiceConnection: aks-prod
                     namespace: gorev
                     command: upgrade
                     chartType: FilePath
@@ -100,4 +100,4 @@ stages:
                     releaseName: gorev-api
                     valueFile: ders-08-helm-ingress/charts/gorev-api/values-prod.yaml
                     overrideValues: image.repository=$(imageRepo),image.tag=$(tag)
-                    arguments: --create-namespace --wait --timeout 5m --atomic
+                    arguments: --create-namespace --wait --timeout 5m --atomic   # Helm 4'te adı --rollback-on-failure; agent'taki sürüme göre seç

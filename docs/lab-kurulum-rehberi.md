@@ -23,7 +23,7 @@ Windows'ta tüm komutlar **WSL2 içindeki Ubuntu terminalinde** çalıştırıl�
 |---|---|---|
 | GitHub | Kurs reposunu fork'lamak, ödevler, CI | Ücretsiz |
 | Docker Hub | İmajları göndermek (Ders 5, 10) | Ücretsiz; bir access token oluştur |
-| AWS | Ders 2-3 (VPC, EC2), isteğe bağlı EKS | Free Tier; kart bilgisi istenir, **bütçe alarmı kur** (bölüm 6) |
+| AWS | Ders 2-3 (VPC, EC2), isteğe bağlı EKS | Kart bilgisi istenir; yeni hesaplarda **Free plan** seç, bütçe alarmı kur (bölüm 6) |
 | Azure | Ders 3 (VM), Ders 8 (AKS demosu) | Ücretsiz hesap kredisiyle; aynı şekilde bütçe alarmı kur |
 
 > Bulut hesaplarında **root / Global Admin hesabıyla çalışma.** AWS'de IAM kullanıcısı ya da IAM Identity Center
@@ -81,19 +81,19 @@ sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli container
 sudo usermod -aG docker $USER      # sonra oturumu kapatıp aç
 
 # kubectl (Kubernetes'in resmi deposu; v1.xx yerine güncel kararlı sürümü yaz)
-K8S=v1.34
+K8S=v1.37
 curl -fsSL https://pkgs.k8s.io/core:/stable:/$K8S/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes.gpg
 echo "deb [signed-by=/etc/apt/keyrings/kubernetes.gpg] https://pkgs.k8s.io/core:/stable:/$K8S/deb/ /" \
   | sudo tee /etc/apt/sources.list.d/kubernetes.list >/dev/null
 sudo apt-get update && sudo apt-get install -y kubectl
 
 # kind (sürümü https://github.com/kubernetes-sigs/kind/releases sayfasından kontrol et)
-KIND=v0.30.0
+KIND=v0.33.0
 ARCH=$(dpkg --print-architecture)
 curl -Lo ./kind https://kind.sigs.k8s.io/dl/$KIND/kind-linux-$ARCH && chmod +x kind && sudo mv kind /usr/local/bin/
 
 # Helm
-curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
 
 # Terraform (HashiCorp apt deposu)
 curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/hashicorp.gpg
@@ -114,7 +114,8 @@ pipx install checkov
 pipx ensurepath
 ```
 
-> Eğitmen notu: Sürüm numaralarını (`K8S`, `KIND`) kurs öncesi güncel kararlı sürümlerle değiştir.
+> Sürüm numaraları (`K8S`, `KIND`) Aralık 2026 itibarıyla günceldir. kubectl, cluster'dan en fazla bir küçük sürüm
+> farklı olabilir; ikisini birlikte yükselt.
 
 > Docker Desktop büyük şirketlerde (250+ çalışan ya da belirli ciro üstü) ücretli abonelik ister. Şirket
 > bilgisayarı kullanıyorsan Rancher Desktop ya da Colima (macOS) iyi alternatiflerdir; kind ikisiyle de çalışır.
@@ -142,6 +143,10 @@ make kontrol          # araçların listesi: zorunlu olanlar yeşil olmalı
 ## 6. Bulut hesapları: güvenli başlangıç
 
 ### AWS
+> **Yeni hesaplarda ücretsiz kullanım değişti.** Hesap açarken "Free plan" seçersen en fazla 200 USD kredi alırsın
+> (100 USD kayıtta, kalanı tanıtım adımlarını tamamlayınca). Plan 6 ay sonra ya da kredi bitince kapanır ve bu sırada
+> karttan ücret alınmaz. Süre hesabı açtığın gün başlar; **hesabı Ders 2'den kısa süre önce aç.**
+
 1. Root hesapla giriş yap, **MFA** aç.
 2. IAM Identity Center ya da IAM'de kendine bir kullanıcı aç (lab için `AdministratorAccess` yeterli; root'u bir
    daha kullanma).
@@ -190,6 +195,7 @@ kurs kanalına paylaş.
 
 | Belirti | Çözüm |
 |---|---|
+| kind kurulumunda kubelet açılmıyor, logda `cgroup v1` geçiyor | Yeni Kubernetes sürümleri cgroup v2 ister. Windows: `wsl --update`, sonra `wsl --shutdown`. Linux: Ubuntu 22.04 ya da üstü |
 | `permission denied ... docker.sock` | Linux: `sudo usermod -aG docker $USER`, oturumu kapatıp aç |
 | `Cannot connect to the Docker daemon` | Docker Desktop açık mı? WSL'de WSL Integration açık mı? |
 | kind cluster'ı kurulurken `port 80 is already in use` | 80/443'ü kullanan servisi kapat (IIS, Skype, yerel nginx) ya da `kind-config.yaml`'da hostPort'u değiştir |

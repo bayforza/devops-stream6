@@ -1,0 +1,3 @@
+# vault.yml olarak kopyala, değeri değiştir ve şifrele:
+#   ansible-vault encrypt inventory/group_vars/web/vault.yml
+vault_web_api_anahtari: "degistir-beni"

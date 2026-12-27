@@ -18,12 +18,15 @@ kubectl run trafik -n gorev --rm -it --restart=Never --image=busybox:1.37 -- \
 ## Hatayı başlat ("kötü sürüm")
 ```bash
 helm upgrade gorev-api ders-08-helm-ingress/charts/gorev-api -n gorev --reuse-values \
-  --set env.FAIL_RATE=0.3 --set env.EXTRA_LATENCY_MS=400
+  --set env.FAIL_RATE=0.3 --set env.EXTRA_LATENCY_MS=700
 ```
+Gecikme neden 700 ms? `GorevApiYavasYanit` p95 0,5 saniyeyi geçince çalışır. Prometheus p95'i histogram bucket'larından
+tahmin eder; 400 ms'lik istekler 0,25-0,5 bucket'ına düşer ve tahmin 0,5'i hiç geçemez.
 
 ## Katılımcıların adımları
 1. **Grafana** (`http://grafana.localtest.me`, admin / lab-grafana) > Gorev API - RED: hata oranı ve p95 ne zaman yükseldi?
 2. **Prometheus > Alerts** ya da Alertmanager: `GorevApiYuksekHataOrani` önce Pending, 2 dakika sonra Firing.
+   `GorevApiYavasYanit` için `for: 5m` olduğundan o daha geç gelir.
 3. **Kibana** (`kubectl -n logging port-forward svc/lab-kb-http 5601`, http://localhost:5601):
    Data view `k8s-*` oluştur, Discover'da sorgula:
    ```

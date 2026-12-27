@@ -29,7 +29,8 @@
 4. Temizlik: her iki tarafta `terraform destroy`.
 
 ## Tartışma: Türkiye bağlamı
-- AWS'nin Türkiye'de bölgesi yok; en yakın bölgeler Frankfurt (eu-central-1), Milano, Bahreyn.
+- AWS'nin Türkiye'de tam bir bölgesi yok; en yakın bölgeler Frankfurt (eu-central-1), Milano, Bahreyn. Mayıs 2026'da
+  İstanbul'da bir **Local Zone** açıldı (`eu-central-1-ist-1a`, Frankfurt'a bağlı): sınırlı sayıda servis, düşük gecikme.
 - Azure'da da Türkiye bölgesi yok; West Europe, Germany West Central, Italy North sık seçilir.
 - KVKK ve sektör düzenlemeleri (BDDK gibi) verinin nerede tutulacağını etkiler: bölgeyi seçmeden önce
   hangi verinin yurt dışına çıkabileceğini netleştir.
