@@ -1,0 +1,108 @@
+// EĞİTMEN ÇÖZÜMÜ - Ödev 2.
+
+pipeline {
+  agent {
+    kubernetes {
+      yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: jenkins-deployer    # jenkins-deployer.yaml ile oluşur
+  containers:
+    - name: python
+      image: python:3.13-slim
+      command: ["sleep"]
+      args: ["infinity"]
+    - name: docker
+      image: docker:27-dind               # lab kolaylığı; production'da rootless build tercih et
+      securityContext:
+        privileged: true
+      env:
+        - name: DOCKER_TLS_CERTDIR
+          value: ""
+    - name: trivy
+      image: aquasec/trivy:0.77.0
+      command: ["sleep"]
+      args: ["infinity"]
+    - name: tools
+      image: alpine/k8s:1.31.4            # helm ve kubectl içerir
+      command: ["sleep"]
+      args: ["infinity"]
+'''
+    }
+  }
+
+  options {
+    timeout(time: 30, unit: 'MINUTES')
+    disableConcurrentBuilds()
+  }
+
+  environment {
+    IMAGE_REPO  = 'docker.io/<dockerhub-kullanici>/gorev-api'
+    DOCKER_HOST = 'tcp://localhost:2375'
+    CHART       = 'ders-08-helm-ingress/charts/gorev-api'
+    NAMESPACE   = 'gorev-odev2'
+  }
+
+  stages {
+    stage('Build') {
+      steps {
+        script {
+          env.TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+        }
+        container('docker') {
+          sh '''
+            for i in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
+            docker build -t "$IMAGE_REPO:$TAG" --build-arg APP_VERSION="$TAG" app
+          '''
+        }
+      }
+    }
+
+    stage('Test') {
+      steps {
+        container('python') {
+          dir('app') {
+            sh '''
+              pip install -q -r requirements-dev.txt
+              python -m pytest -q --junitxml=test-sonuclari.xml
+            '''
+          }
+        }
+      }
+      post {
+        always { junit 'app/test-sonuclari.xml' }
+      }
+    }
+
+    stage('Scan') {
+      steps {
+        container('trivy') {
+          sh 'trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$IMAGE_REPO:$TAG"'
+        }
+      }
+    }
+
+    stage('Deploy') {
+      steps {
+        container('docker') {
+          withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'U', passwordVariable: 'P')]) {
+            sh '''
+              echo "$P" | docker login -u "$U" --password-stdin
+              docker push "$IMAGE_REPO:$TAG"
+            '''
+          }
+        }
+        container('tools') {
+          sh '''
+            helm upgrade --install gorev-api "$CHART" -n "$NAMESPACE" \
+              -f odev-2/values-odev2.yaml \
+              --set image.repository="$IMAGE_REPO" --set-string image.tag="$TAG" \
+              --atomic --timeout 5m
+            helm history gorev-api -n "$NAMESPACE"
+          '''
+        }
+      }
+    }
+  }
+}
