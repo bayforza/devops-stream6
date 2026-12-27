@@ -1,0 +1,11 @@
+# backend.tf olarak kopyala; bucket adını remote-backend çıktısından al.
+# key: her ortam için ayrı bir yol kullan (dev, staging, prod ayrı state dosyaları).
+terraform {
+  backend "s3" {
+    bucket       = "<bucket-adi>"
+    key          = "<proje>/dev/terraform.tfstate"
+    region       = "eu-central-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

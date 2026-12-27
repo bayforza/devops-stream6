@@ -1,0 +1,6 @@
+# Rolü kullanan kişi bunları group_vars, host_vars ya da playbook'ta değiştirebilir.
+ornek_rol_sunucular:
+  - 0.pool.ntp.org
+  - 1.pool.ntp.org
+ornek_rol_ek_ayarlar: []
+ornek_rol_servis_yonet: true

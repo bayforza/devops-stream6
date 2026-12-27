@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: uygulama
+  namespace: uygulama-dev
+spec:
+  type: ClusterIP            # dışarı açmak için Ingress/Gateway; doğrudan bulut LB'si için LoadBalancer
+  selector:
+    app.kubernetes.io/name: uygulama
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

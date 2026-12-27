@@ -1,0 +1,5 @@
+- name: Tüm sunucuların temel ayarları
+  hosts: all
+  become: true
+  roles:
+    - role: ornek_rol

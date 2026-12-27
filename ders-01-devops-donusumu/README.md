@@ -3,14 +3,14 @@
 **Tarih:** 18 Mart · **Süre:** 1,5 saat
 
 ## Hedefler
-- Teslim performansını DORA'nın 4 metriğiyle ölçebilmek
+- Teslim performansını DORA metrikleriyle ölçebilmek
 - Değer akışı haritasıyla (value stream map) bir darboğaz bulmak
 - Kendi ekibin için küçük bir dönüşüm yol haritası çıkarmak
 
 ## Bu derste kullanılan dosyalar
 | Dosya | Ne için |
 |---|---|
-| [dora-calisma-sayfasi.md](dora-calisma-sayfasi.md) | Kendi ekibinin 4 metriğini tahmin etmek (mini görev) |
+| [dora-calisma-sayfasi.md](dora-calisma-sayfasi.md) | Kendi ekibinin metriklerini tahmin etmek (mini görev) |
 | [deger-akisi-haritasi.md](deger-akisi-haritasi.md) | Atölye: commit'ten production'a giden yolu çizmek |
 | [../docs/lab-kurulum-rehberi.md](../docs/lab-kurulum-rehberi.md) | Ders 2'den önce kurulması gereken araçlar |
 

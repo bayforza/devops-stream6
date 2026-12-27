@@ -1,0 +1,27 @@
+# prod: otomatik senkron yok. Değişiklik onaylı PR ile gelir, Sync elle başlatılır.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: uygulama-prod
+  namespace: argocd
+spec:
+  project: ekip
+  sources:
+    # Chart uygulama reposundan...
+    - repoURL: https://github.com/<kullanici>/<uygulama-reposu>.git
+      targetRevision: main               # öneri: prod'da chart'ı bir tag'e sabitle (ör. v1.4.0)
+      path: <chart-yolu>
+      helm:
+        releaseName: uygulama
+        valueFiles:
+          - $degerler/ortamlar/prod/uygulama/values.yaml
+    # ...ortam değerleri bu repodan
+    - repoURL: https://github.com/<kullanici>/<gitops-reposu>.git
+      targetRevision: main
+      ref: degerler
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: uygulama-prod
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

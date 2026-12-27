@@ -1,0 +1,30 @@
+- name: İşletim sistemine özel değişkenleri yükle
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+
+- name: Debian ailesinde paket listesini güncelle
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Paketi kur
+  ansible.builtin.package:
+    name: "{{ ornek_rol_paket }}"
+    state: present
+
+- name: Konfigürasyonu yaz
+  ansible.builtin.template:
+    src: ornek.conf.j2
+    dest: "{{ ornek_rol_konfig }}"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  notify: Servisi yeniden başlat
+
+- name: Servis açık ve açılışta başlıyor
+  ansible.builtin.service:
+    name: "{{ ornek_rol_servis }}"
+    state: started
+    enabled: true
+  when: ornek_rol_servis_yonet | bool

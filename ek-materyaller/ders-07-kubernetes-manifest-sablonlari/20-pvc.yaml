@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uygulama-veri
+  namespace: uygulama-dev
+spec:
+  accessModes: ["ReadWriteOnce"]   # tek node'a bağlanır; birden fazla node için RWX destekleyen StorageClass gerekir
+  # storageClassName: standard     # boş bırakılırsa cluster'ın varsayılanı kullanılır
+  resources:
+    requests:
+      storage: 1Gi

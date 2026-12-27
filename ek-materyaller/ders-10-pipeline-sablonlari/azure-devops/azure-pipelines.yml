@@ -1,0 +1,77 @@
+# Jenkinsfile iskeletinin Azure DevOps karşılığı. TODO satırlarını kendi projene göre doldur.
+# Onay için: Pipelines > Environments > production > Approvals and checks
+# Azure Repos'ta PR tetiklemesi "pr:" ile değil, Branch policies > Build validation ile ayarlanır.
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  imaj: registry.ornek.com/proje    # TODO
+  surum: $(Build.SourceVersion)
+  # Gizli değerler için: - group: registry   (Pipelines > Library)
+
+stages:
+  - stage: Kontrol
+    jobs:
+      - job: lint
+        steps:
+          - script: echo "TODO lint komutu"
+            displayName: Lint
+      - job: test
+        steps:
+          - script: echo "TODO test komutu, sonucu JUnit XML olarak yaz"
+            displayName: Test
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: test-sonuclari/*.xml
+
+  # Build, tarama ve push aynı job'da: imaj agent'ın diskinde kalır, taranmadan dışarı çıkmaz.
+  - stage: Imaj
+    dependsOn: Kontrol
+    jobs:
+      - job: imaj
+        steps:
+          - script: echo "TODO $(imaj):$(surum) imajını oluştur"
+            displayName: Build
+          - script: echo "TODO imajı tara, kabul etmediğin bulguda sıfırdan farklı kodla çık"
+            displayName: Tarama
+          - script: echo "TODO registry girişi ve push"
+            displayName: Yayınla
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+            env:
+              SIFRE: $(REGISTRY_TOKEN)   # gizli değişkenler script'e ancak env ile açıkça verilince ulaşır
+
+  - stage: Staging
+    dependsOn: Imaj
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: staging
+        environment: staging
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - script: echo "TODO staging deploy ve duman testi"
+
+  - stage: Production
+    dependsOn: Staging
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: production
+        environment: production          # onay tanımlıysa burada bekler
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - script: echo "TODO staging ile aynı imajı production ortamına deploy et"

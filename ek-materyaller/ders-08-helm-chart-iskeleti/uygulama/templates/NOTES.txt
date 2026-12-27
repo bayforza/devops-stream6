@@ -1,0 +1,8 @@
+{{ .Release.Name }} kuruldu (namespace: {{ .Release.Namespace }}, revizyon: {{ .Release.Revision }})
+{{- if .Values.ingress.enabled }}
+
+  {{ if .Values.ingress.tls.enabled }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}
+{{- else }}
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "uygulama.fullname" . }} 8080:{{ .Values.service.port }}
+{{- end }}

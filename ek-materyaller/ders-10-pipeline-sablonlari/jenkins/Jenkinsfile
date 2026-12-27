@@ -1,0 +1,106 @@
+// Declarative Jenkinsfile iskeleti. TODO satırlarını kendi projene göre doldur.
+// Gerekli eklentiler: Pipeline, Kubernetes, Credentials Binding, JUnit, Timestamper
+pipeline {
+  agent {
+    kubernetes {
+      // Her build için yeni bir pod açılır, bitince silinir. Her araç için ayrı bir container ekle.
+      defaultContainer 'araclar'
+      yaml '''
+        apiVersion: v1
+        kind: Pod
+        spec:
+          containers:
+            - name: araclar
+              image: alpine:3.22        # TODO: projenin diline uygun, tag'i sabit bir imaj
+              command: ["sleep", "infinity"]
+              resources:
+                requests: {cpu: 250m, memory: 256Mi}
+      '''
+    }
+    // Kubernetes kullanmıyorsan yukarıdaki blok yerine: label 'linux'
+  }
+
+  options {
+    timestamps()
+    timeout(time: 30, unit: 'MINUTES')
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+
+  environment {
+    IMAJ  = '<registry>/<proje>'
+    SURUM = "${env.GIT_COMMIT.take(7)}"
+  }
+
+  stages {
+    stage('Kontrol') {
+      failFast true
+      parallel {
+        stage('Lint') {
+          steps {
+            sh 'echo "TODO: lint komutu"'
+          }
+        }
+        stage('Test') {
+          steps {
+            sh 'echo "TODO: test komutu, sonucu JUnit XML olarak yaz"'
+          }
+          post {
+            always {
+              junit testResults: 'test-sonuclari/*.xml', allowEmptyResults: true   // TODO: testleri ekleyince false yap
+            }
+          }
+        }
+      }
+    }
+
+    stage('Build') {
+      steps {
+        sh 'echo "TODO: ${IMAJ}:${SURUM} imajını oluştur"'
+      }
+    }
+
+    stage('Tarama') {
+      steps {
+        sh 'echo "TODO: imajı tara, kabul etmediğin bulguda sıfırdan farklı kodla çık"'
+      }
+    }
+
+    stage('Yayınla') {
+      when { branch 'main' }
+      steps {
+        // Jenkins > Manage Jenkins > Credentials altında "registry" kimlikli Username/Password
+        withCredentials([usernamePassword(credentialsId: 'registry', usernameVariable: 'KULLANICI', passwordVariable: 'SIFRE')]) {
+          sh 'echo "TODO: registry girişi ve push"'   // tek tırnak: şifre Groovy tarafından loga yazılmaz
+        }
+      }
+    }
+
+    stage('Staging') {
+      when { branch 'main' }
+      steps {
+        sh 'echo "TODO: staging deploy ve duman testi"'
+      }
+    }
+
+    stage('Production') {
+      when {
+        beforeInput true      // yazılmazsa PR build'leri de onay bekler
+        branch 'main'
+      }
+      options { timeout(time: 1, unit: 'HOURS') }
+      input {
+        message 'Production ortamına çıkılsın mı?'
+        ok 'Çık'
+      }
+      steps {
+        sh 'echo "TODO: staging ile aynı imajı production ortamına deploy et"'
+      }
+    }
+  }
+
+  post {
+    success { echo "Tamam: ${IMAJ}:${SURUM}" }
+    failure { echo 'Pipeline durdu. TODO: ekibin kanalına bildirim gönder' }
+  }
+}

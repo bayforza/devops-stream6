@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uygulama
+  namespace: uygulama-dev
+  labels:
+    app.kubernetes.io/name: uygulama
+spec:
+  # replicas yok: sayıyı HPA yönetiyor. HPA kullanmıyorsan replicas: 2 ekle.
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uygulama
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: uygulama
+    spec:
+      automountServiceAccountToken: false   # uygulama Kubernetes API'sini çağırmıyorsa token'a gerek yok
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101                      # imajdaki kullanıcının UID'si
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:            # pod'ları node'lara dağıt
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: uygulama
+      containers:
+        - name: uygulama
+          image: nginxinc/nginx-unprivileged:1.29-alpine   # kendi imajınla değiştir
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: uygulama
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: uygulama
+                  key: API_KEY
+          startupProbe:                     # yavaş açılan uygulamaya süre tanır (en fazla 30 x 2 sn)
+            httpGet: {path: /, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:                   # başarısızsa trafik gelmez, pod yeniden başlamaz
+            httpGet: {path: /, port: http}
+            periodSeconds: 5
+          livenessProbe:                    # başarısızsa konteyner yeniden başlar; dış bağımlılıkları kontrol etme
+            httpGet: {path: /, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: gecici
+              mountPath: /tmp
+            # - name: veri
+            #   mountPath: /veri
+      volumes:
+        - name: gecici
+          emptyDir: {}
+        # Kalıcı veri gerekiyorsa aç. RWO diskle tek replika kullan, HPA'yı kaldır ve strategy'yi Recreate yap.
+        # - name: veri
+        #   persistentVolumeClaim:
+        #     claimName: uygulama-veri

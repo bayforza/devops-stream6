@@ -33,6 +33,8 @@
 | Güçlü yanı | Esneklik, eklenti ekosistemi | Repo ile entegrasyon, marketplace | Hepsi bir arada DevOps platformu | Kurumsal, Boards/Repos/Artifacts entegrasyonu |
 | Zayıf yanı | Bakım, eklenti uyumsuzlukları | Karmaşık akışlarda YAML büyür | Self-managed bakımı | Microsoft ekosistemine bağlılık |
 
+Aynı pipeline'ın üç araçtaki boş iskeleti ve kavram karşılıkları: [../ek-materyaller/ders-10-pipeline-sablonlari](../ek-materyaller/ders-10-pipeline-sablonlari)
+
 ## Atölye (25 dk)
 Gruplar şu proje için pipeline tasarlar ve [pipeline-kontrol-listesi.md](pipeline-kontrol-listesi.md) ile değerlendirir:
 

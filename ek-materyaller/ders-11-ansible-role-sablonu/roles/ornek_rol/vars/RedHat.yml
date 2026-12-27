@@ -1,0 +1,3 @@
+ornek_rol_paket: chrony
+ornek_rol_konfig: /etc/chrony.conf
+ornek_rol_servis: chronyd

@@ -1,0 +1,5 @@
+- name: Servisi yeniden başlat
+  ansible.builtin.service:
+    name: "{{ ornek_rol_servis }}"
+    state: restarted
+  when: ornek_rol_servis_yonet | bool

@@ -31,7 +31,7 @@ spec:
       command: ["sleep"]
       args: ["infinity"]
     - name: trivy
-      image: aquasec/trivy:latest
+      image: aquasec/trivy:0.77.0     # sabit sürüm: 0.69.4-0.69.6 Mart 2026'da ele geçirilmişti
       command: ["sleep"]
       args: ["infinity"]
       env:

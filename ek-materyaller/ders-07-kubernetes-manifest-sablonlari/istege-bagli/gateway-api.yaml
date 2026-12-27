@@ -1,0 +1,36 @@
+# Gateway API CRD'leri ve bir controller (Envoy Gateway, Traefik, Contour, Cilium vb.) kurulu olmalı:
+#   kubectl get gatewayclass
+# Gateway'i genellikle platform ekibi, HTTPRoute'u uygulama ekibi yönetir.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: genel
+  namespace: uygulama-dev
+spec:
+  gatewayClassName: <gatewayclass-adi>
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "uygulama.ornek.com"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: uygulama-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: uygulama
+  namespace: uygulama-dev
+spec:
+  parentRefs:
+    - name: genel
+  hostnames: ["uygulama.ornek.com"]
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs:
+        - name: uygulama
+          port: 80
+          # weight: 90      # ikinci bir backendRef ile canary yapılabilir
