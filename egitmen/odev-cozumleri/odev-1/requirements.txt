@@ -1,0 +1,6 @@
+# Sürümler sabitlenir (pin): aynı commit her zaman aynı imajı üretsin.
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+psycopg[binary]==3.3.10
+redis==8.2.1
+prometheus-client==0.27.0

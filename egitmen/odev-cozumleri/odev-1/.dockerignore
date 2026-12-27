@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+requirements-dev.txt
+trivy-*.json
+*.md
+Dockerfile
+.dockerignore
