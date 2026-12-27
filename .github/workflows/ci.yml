@@ -35,7 +35,7 @@ jobs:
       - name: Imaj build
         run: docker build -t gorev-api:${{ github.sha }} --build-arg APP_VERSION=${{ github.sha }} app
       - name: Trivy taraması (HIGH/CRITICAL varsa kır)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: gorev-api:${{ github.sha }}
           severity: HIGH,CRITICAL

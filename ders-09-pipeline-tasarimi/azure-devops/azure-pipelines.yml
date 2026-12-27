@@ -100,4 +100,4 @@ stages:
                     releaseName: gorev-api
                     valueFile: ders-08-helm-ingress/charts/gorev-api/values-prod.yaml
                     overrideValues: image.repository=$(imageRepo),image.tag=$(tag)
-                    arguments: --create-namespace --wait --timeout 5m --atomic
+                    arguments: --create-namespace --wait --timeout 5m --atomic   # Helm 4'te adı --rollback-on-failure; agent'taki sürüme göre seç
