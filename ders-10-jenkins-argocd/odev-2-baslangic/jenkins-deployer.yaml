@@ -1,0 +1,27 @@
+# ÖDEV 2 BAŞLANGIÇ: Jenkins agent pod'una yalnızca gorev-odev2 namespace'inde deploy yetkisi verir.
+# Kurulum (Jenkins "jenkins" namespace'inde kurulu olmalı):
+#   kubectl apply -f ders-10-jenkins-argocd/odev-2-baslangic/jenkins-deployer.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gorev-odev2
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jenkins-deployer
+  namespace: jenkins
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-deployer-edit
+  namespace: gorev-odev2
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit              # Kubernetes'in hazır rolü; cluster-admin verme
+subjects:
+  - kind: ServiceAccount
+    name: jenkins-deployer
+    namespace: jenkins

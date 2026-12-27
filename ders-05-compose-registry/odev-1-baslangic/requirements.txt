@@ -1,0 +1,9 @@
+# ÖDEV 1 BAŞLANGIÇ: Eski sürümler bilerek sabitlendi. Bu dosyayı gerçek bir projede kullanma.
+# Hangilerinin yükseltilmesi gerektiğini Trivy raporundan bul.
+fastapi==0.115.0
+starlette==0.38.6
+uvicorn[standard]==0.30.6
+h11==0.14.0
+psycopg[binary]==3.2.3
+redis==5.1.1
+prometheus-client==0.21.0

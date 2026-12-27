@@ -18,6 +18,7 @@ import time
 from fastapi import FastAPI, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
+from starlette.routing import Match
 
 from . import __version__, config
 from .cache import Cache
@@ -34,6 +35,8 @@ class JsonFormatter(logging.Formatter):
             "service": "gorev-api",
             "env": config.APP_ENV,
         }
+        if record.exc_info:
+            payload["exception"] = self.formatException(record.exc_info)
         payload.update(getattr(record, "extra_fields", {}))
         return json.dumps(payload, ensure_ascii=False)
 
@@ -73,17 +76,32 @@ async def observe(request: Request, call_next):
             await asyncio.sleep(config.EXTRA_LATENCY_MS / 1000)
         if config.FAIL_RATE and random.random() < config.FAIL_RATE:
             log.error("simule edilen hata", extra={"extra_fields": {"path": path, "cause": "FAIL_RATE"}})
-            response = Response(status_code=500, content='{"detail":"simule edilen hata"}')
+            response = Response(
+                status_code=500, content='{"detail":"simule edilen hata"}', media_type="application/json"
+            )
             _record(request, response, start)
             return response
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        # Yakalanmayan hata (ör. veritabanı kopması) da metrikte ve logda 500 olarak görünmeli.
+        log.exception("beklenmeyen hata", extra={"extra_fields": {"path": path, "cause": type(exc).__name__}})
+        response = Response(
+            status_code=500, content='{"detail":"beklenmeyen hata"}', media_type="application/json"
+        )
     _record(request, response, start)
     return response
 
 
-def _record(request: Request, response: Response, start: float) -> None:
+def _route_path(request: Request) -> str:
     route = request.scope.get("route")
-    path = getattr(route, "path", "diger")
+    if route is None:  # istek router'a ulaşmadan cevaplandı (FAIL_RATE): şablonu kendimiz bul
+        route = next((r for r in app.router.routes if r.matches(request.scope)[0] == Match.FULL), None)
+    return getattr(route, "path", "diger")
+
+
+def _record(request: Request, response: Response, start: float) -> None:
+    path = _route_path(request)
     elapsed = time.perf_counter() - start
     REQUESTS.labels(request.method, path, str(response.status_code)).inc()
     LATENCY.labels(request.method, path).observe(elapsed)

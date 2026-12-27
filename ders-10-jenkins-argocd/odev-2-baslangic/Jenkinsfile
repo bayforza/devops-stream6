@@ -1,0 +1,96 @@
+// ÖDEV 2 BAŞLANGIÇ: agent pod'u hazır, stage'leri sen dolduracaksın.
+// Bu dosyayı fork'unda odev-2/Jenkinsfile olarak kopyala ve Jenkins'te Script Path'i buna ayarla.
+// Her TODO'yu tamamladığında ilgili `error` satırını sil.
+
+pipeline {
+  agent {
+    kubernetes {
+      yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: jenkins-deployer    # jenkins-deployer.yaml ile oluşur
+  containers:
+    - name: python
+      image: python:3.13-slim
+      command: ["sleep"]
+      args: ["infinity"]
+    - name: docker
+      image: docker:27-dind               # lab kolaylığı; production'da rootless build tercih et
+      securityContext:
+        privileged: true
+      env:
+        - name: DOCKER_TLS_CERTDIR
+          value: ""
+    - name: trivy
+      image: aquasec/trivy:0.77.0
+      command: ["sleep"]
+      args: ["infinity"]
+    - name: tools
+      image: alpine/k8s:1.31.4            # helm ve kubectl içerir
+      command: ["sleep"]
+      args: ["infinity"]
+'''
+    }
+  }
+
+  options {
+    timeout(time: 30, unit: 'MINUTES')
+    disableConcurrentBuilds()
+  }
+
+  environment {
+    IMAGE_REPO  = 'docker.io/<dockerhub-kullanici>/gorev-api'
+    DOCKER_HOST = 'tcp://localhost:2375'
+    CHART       = 'ders-08-helm-ingress/charts/gorev-api'
+    NAMESPACE   = 'gorev-odev2'
+  }
+
+  stages {
+    stage('Build') {
+      steps {
+        script {
+          env.TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+        }
+        container('docker') {
+          // TODO 1: Docker daemon hazır olana kadar bekle, sonra app/ klasöründen ${IMAGE_REPO}:${TAG} imajını oluştur.
+          error 'TODO 1: Build'
+        }
+      }
+    }
+
+    stage('Test') {
+      steps {
+        container('python') {
+          // TODO 2: Bağımlılıkları kur, testleri çalıştır ve JUnit XML raporu üret.
+          error 'TODO 2: Test'
+        }
+      }
+      // TODO 3: Raporu test başarısız olsa da Jenkins'e yükle (post / always / junit).
+    }
+
+    stage('Scan') {
+      steps {
+        container('trivy') {
+          // TODO 4: İmajı tara; düzeltmesi olan CRITICAL bulguda pipeline dursun.
+          error 'TODO 4: Scan'
+        }
+      }
+    }
+
+    stage('Deploy') {
+      steps {
+        container('docker') {
+          // TODO 5: Jenkins Credentials'taki "dockerhub" kaydıyla giriş yap ve imajı push et.
+          error 'TODO 5: Push'
+        }
+        container('tools') {
+          // TODO 6: Chart'ı values dosyanla ${NAMESPACE} namespace'ine kur ya da yükselt.
+          //         Tag'i --set-string ile ver (yalnızca rakamdan oluşan SHA sayıya çevrilmesin).
+          //         Yeni pod'lar hazır olmazsa stage başarısız olmalı ve eski sürüm geri gelmeli.
+          error 'TODO 6: Deploy'
+        }
+      }
+    }
+  }
+}

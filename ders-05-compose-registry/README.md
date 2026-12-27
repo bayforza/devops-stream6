@@ -38,4 +38,4 @@ docker compose -f ders-05-compose-registry/docker-compose.yml logs api | head
 Ekipler `bozuk-stack` klasöründeki stack'i ayağa kaldırıp 4 hatayı bulur. İlk bitiren ekip çözümünü anlatır.
 
 ## Ödev 1
-[odev-1.md](odev-1.md): Güvenli Docker imajı oluşturma ve registry'ye gönderme. Son teslim: Ders 8 öncesi.
+[odev-1.md](odev-1.md): Güvenli Docker imajı oluşturma ve registry'ye gönderme. Son teslim: 29 Nisan.

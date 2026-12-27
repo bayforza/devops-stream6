@@ -1,0 +1,7 @@
+# ÖDEV 2 BAŞLANGIÇ: ders-08-helm-ingress/charts/gorev-api chart'ı için ortam değerleri.
+# image.repository ve image.tag'i pipeline verir (--set).
+replicaCount: 2
+env:
+  APP_ENV: odev2
+ingress:
+  enabled: false          # port-forward yeterli; açarsan host: gorev-odev2.localtest.me
