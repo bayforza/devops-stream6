@@ -1,6 +1,7 @@
 """Birim testler: veritabanı ve Redis olmadan (bellek deposu ile) çalışır."""
 from fastapi.testclient import TestClient
 
+from gorev_api import config, main
 from gorev_api.main import app
 
 client = TestClient(app)
@@ -40,3 +41,20 @@ def test_metrics_exposed():
     client.get("/todos")
     body = client.get("/metrics").text
     assert "http_requests_total" in body
+
+
+def test_simulated_failure_keeps_route_label(monkeypatch):
+    monkeypatch.setattr(config, "FAIL_RATE", 1.0)
+    assert client.get("/todos/7").status_code == 500
+    body = client.get("/metrics").text
+    assert 'http_requests_total{method="GET",path="/todos/{todo_id}",status="500"}' in body
+
+
+def test_unhandled_error_is_counted(monkeypatch):
+    def db_down():
+        raise RuntimeError("veritabanı kapalı")
+
+    monkeypatch.setattr(main.storage, "list", db_down)
+    assert client.get("/todos").status_code == 500
+    body = client.get("/metrics").text
+    assert 'http_requests_total{method="GET",path="/todos",status="500"}' in body
